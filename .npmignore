@@ -1,0 +1,10 @@
+src/
+tests/
+tsconfig.json
+.git/
+.gitignore
+.gitlab-ci.yml
+node_modules/
+*.log
+.DS_Store
+review_prompt.txt

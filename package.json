@@ -1,0 +1,61 @@
+{
+  "name": "gitlab-enhanced",
+  "version": "2.0.0",
+  "description": "Enterprise-grade Model Context Protocol (MCP) server for GitLab: Merge Requests, Work Items & Tasks, Time Tracking, CI/CD Pipelines, Security & Vulnerabilities, Container Registry, and Repository Operations.",
+  "main": "dist/index.js",
+  "type": "module",
+  "bin": {
+    "gitlab-enhanced": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "skills",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "RELEASE_NOTES.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "ts-node src/index.ts",
+    "lint": "tsc --noEmit",
+    "test": "vitest --run",
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run lint && npm run test && npm run build"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/skanushka/gitlab-enhanced.git"
+  },
+  "keywords": [
+    "mcp",
+    "modelcontextprotocol",
+    "gitlab",
+    "merge-requests",
+    "ci-cd",
+    "devsecops",
+    "security-findings",
+    "vulnerabilities",
+    "container-registry",
+    "time-tracking",
+    "work-items",
+    "agentic-ai",
+    "ai-tools"
+  ],
+  "author": "Supun Kanushka (skanushka)",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.18.2",
+    "undici": "^5.28.4",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.7.4",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3",
+    "vitest": "^1.6.0"
+  }
+}
