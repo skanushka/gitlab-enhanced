@@ -1,7 +1,6 @@
 # GitLab Enhanced MCP Server (`gitlab-enhanced`)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![CI/CD](https://img.shields.io/badge/GitLab%20CI-Passing-green.svg)](#)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue.svg)](https://www.typescriptlang.org/)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18.0.0-brightgreen.svg)](https://nodejs.org/)
 [![Model Context Protocol](https://img.shields.io/badge/MCP-Protocol%20v1.18+-purple.svg)](https://modelcontextprotocol.io/)
@@ -18,7 +17,7 @@
 - 🚀 **CI/CD Pipelines & Jobs:** Monitor pipeline status, trigger new pipelines with custom CI variables, retry failed jobs, cancel executions, and inspect tail build console logs.
 - 🛡️ **DevSecOps & Vulnerabilities:** Fetch pipeline security reports (SAST, DAST, Secret Detection, Dependency Scanning), query project vulnerability findings, and examine detailed CVE/CWE remediation advice.
 - 📦 **Container Registry:** List image repositories and tags, inspect image sizes and digest hashes, delete obsolete tags, and retrieve Docker / Podman / Kaniko push commands.
-- 📁 **Repository & File Operations:** Inspect project metadata, fetch raw file contents from any branch or tag, and atomically commit multi-file changes.
+- 📁 **Repository, Branch & Governance Operations:** Create and update projects, manage protected branches, configure MR approval rules, manage project members, fetch raw file contents from any branch or tag, and atomically commit multi-file changes.
 - 🔒 **Enterprise Safety & Reliability:** Built-in `GITLAB_READ_ONLY` safety switch, automated exponential backoff with jitter on HTTP 429/5xx, and strict JSON-RPC standard I/O isolation.
 
 ---
@@ -58,6 +57,8 @@ Configure the server via environment variables:
 
 ## 🔌 Connecting to MCP Clients
 
+Before connecting any client, make sure you have built the server (`npm run build`) so `/absolute/path/to/gitlab-enhanced/dist/index.js` exists. All examples below use `GITLAB_BASE_URL` defaulting to `https://gitlab.com/api/v4`—change it to your self-hosted GitLab API v4 URL if needed.
+
 ### 1. Claude Desktop
 Add to your Claude Desktop configuration (`~/Library/Application Support/Claude/claude_desktop_config.json` on macOS or `%APPDATA%\Claude\claude_desktop_config.json` on Windows):
 
@@ -66,7 +67,7 @@ Add to your Claude Desktop configuration (`~/Library/Application Support/Claude/
   "mcpServers": {
     "gitlab-enhanced": {
       "command": "node",
-      "args": ["/path/to/gitlab-enhanced/dist/index.js"],
+      "args": ["/absolute/path/to/gitlab-enhanced/dist/index.js"],
       "env": {
         "GITLAB_TOKEN": "glpat-your-secret-token",
         "GITLAB_BASE_URL": "https://gitlab.com/api/v4"
@@ -76,15 +77,24 @@ Add to your Claude Desktop configuration (`~/Library/Application Support/Claude/
 }
 ```
 
-### 2. Antigravity / Cursor
-Add to your project or global MCP configuration (`.cursor/mcp.json` or `.gemini/antigravity/mcp.json`):
+### 2. Claude Code (CLI)
+Register via the CLI:
+
+```bash
+claude mcp add gitlab-enhanced \
+  -e GITLAB_TOKEN=glpat-your-secret-token \
+  -e GITLAB_BASE_URL=https://gitlab.com/api/v4 \
+  -- node /absolute/path/to/gitlab-enhanced/dist/index.js
+```
+
+Or add a project-level `.mcp.json` file at your repository root:
 
 ```json
 {
   "mcpServers": {
     "gitlab-enhanced": {
       "command": "node",
-      "args": ["/path/to/gitlab-enhanced/dist/index.js"],
+      "args": ["/absolute/path/to/gitlab-enhanced/dist/index.js"],
       "env": {
         "GITLAB_TOKEN": "glpat-your-secret-token",
         "GITLAB_BASE_URL": "https://gitlab.com/api/v4"
@@ -94,9 +104,123 @@ Add to your project or global MCP configuration (`.cursor/mcp.json` or `.gemini/
 }
 ```
 
-### 3. Direct CLI Execution
+### 3. Antigravity
+Add to `~/.gemini/antigravity/mcp_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "gitlab-enhanced": {
+      "command": "node",
+      "args": ["/absolute/path/to/gitlab-enhanced/dist/index.js"],
+      "env": {
+        "GITLAB_TOKEN": "glpat-your-secret-token",
+        "GITLAB_BASE_URL": "https://gitlab.com/api/v4"
+      }
+    }
+  }
+}
+```
+
+### 4. Cursor
+Add to `.cursor/mcp.json` (project-level) or `~/.cursor/mcp.json` (global):
+
+```json
+{
+  "mcpServers": {
+    "gitlab-enhanced": {
+      "command": "node",
+      "args": ["/absolute/path/to/gitlab-enhanced/dist/index.js"],
+      "env": {
+        "GITLAB_TOKEN": "glpat-your-secret-token",
+        "GITLAB_BASE_URL": "https://gitlab.com/api/v4"
+      }
+    }
+  }
+}
+```
+
+### 5. Windsurf
+Add to `~/.codeium/windsurf/mcp_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "gitlab-enhanced": {
+      "command": "node",
+      "args": ["/absolute/path/to/gitlab-enhanced/dist/index.js"],
+      "env": {
+        "GITLAB_TOKEN": "glpat-your-secret-token",
+        "GITLAB_BASE_URL": "https://gitlab.com/api/v4"
+      }
+    }
+  }
+}
+```
+
+### 6. VS Code (GitHub Copilot)
+Add to `.vscode/mcp.json` in your workspace (note that VS Code uses `"servers"` with `"type": "stdio"`):
+
+```json
+{
+  "servers": {
+    "gitlab-enhanced": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["/absolute/path/to/gitlab-enhanced/dist/index.js"],
+      "env": {
+        "GITLAB_TOKEN": "glpat-your-secret-token",
+        "GITLAB_BASE_URL": "https://gitlab.com/api/v4"
+      }
+    }
+  }
+}
+```
+
+### 7. Gemini CLI
+Add to `~/.gemini/settings.json`:
+
+```json
+{
+  "mcpServers": {
+    "gitlab-enhanced": {
+      "command": "node",
+      "args": ["/absolute/path/to/gitlab-enhanced/dist/index.js"],
+      "env": {
+        "GITLAB_TOKEN": "glpat-your-secret-token",
+        "GITLAB_BASE_URL": "https://gitlab.com/api/v4"
+      }
+    }
+  }
+}
+```
+
+### 8. OpenAI Codex CLI
+Register via the CLI:
+
+```bash
+codex mcp add gitlab-enhanced \
+  --env GITLAB_TOKEN=glpat-your-secret-token \
+  --env GITLAB_BASE_URL=https://gitlab.com/api/v4 \
+  -- node /absolute/path/to/gitlab-enhanced/dist/index.js
+```
+
+Or add directly to `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.gitlab-enhanced]
+command = "node"
+args = ["/absolute/path/to/gitlab-enhanced/dist/index.js"]
+
+[mcp_servers.gitlab-enhanced.env]
+GITLAB_TOKEN = "glpat-your-secret-token"
+GITLAB_BASE_URL = "https://gitlab.com/api/v4"
+```
+
+### 9. Direct CLI / Any Stdio MCP Client
 ```bash
 export GITLAB_TOKEN="glpat-your-secret-token"
+export GITLAB_BASE_URL="https://gitlab.com/api/v4"
 node dist/index.js
 ```
 
@@ -168,8 +292,19 @@ node dist/index.js
 | Tool | Description | Key Parameters |
 |---|---|---|
 | `gitlab-get-project` | Get project metadata and statistics | `projectPath` |
+| `gitlab-create-project` | Create a new GitLab project/repository with visibility, default branch, and merge settings | `name`, `path?`, `namespaceId?`, `visibility?`, `defaultBranch?`, `initializeWithReadme?`, `mergeMethod?`, `squashOption?` |
+| `gitlab-update-project` | Update project settings, visibility, default branch, merge method, and squash policy | `projectPath`, `name?`, `description?`, `defaultBranch?`, `visibility?`, `mergeMethod?`, `squashOption?` |
 | `gitlab-create-branch` | Create a new branch from a base branch or commit | `projectPath`, `branch`, `ref` (base branch/SHA) |
 | `gitlab-get-branch` | Get branch details and latest commit metadata | `projectPath`, `branch` |
+| `gitlab-list-protected-branches` | List protected branches and their push/merge rules | `projectPath` |
+| `gitlab-protect-branch` | Protect a branch or wildcard pattern with push/merge/force-push/CODEOWNERS rules | `projectPath`, `name`, `pushAccessLevel?`, `mergeAccessLevel?`, `allowForcePush?`, `codeOwnerApprovalRequired?` |
+| `gitlab-unprotect-branch` | Remove protection from a branch or wildcard pattern | `projectPath`, `branch` |
+| `gitlab-list-approval-rules` | List project-level MR approval rules | `projectPath` |
+| `gitlab-create-approval-rule` | Create a project-level MR approval rule with default reviewers | `projectPath`, `name`, `approvalsRequired`, `userIds?`, `groupIds?`, `appliesToAllProtectedBranches?` |
+| `gitlab-update-approval-rule` | Update an existing MR approval rule | `projectPath`, `approvalRuleId`, `name`, `approvalsRequired`, `userIds?`, `groupIds?` |
+| `gitlab-delete-approval-rule` | Delete a project-level MR approval rule | `projectPath`, `approvalRuleId` |
+| `gitlab-list-project-members` | List project members and access levels | `projectPath`, `query?`, `includeInherited?` |
+| `gitlab-add-project-member` | Add a user to a project with a given access level | `projectPath`, `userId`, `accessLevel`, `expiresAt?` |
 | `gitlab-get-file` | Read raw file contents from any branch/tag | `projectPath`, `filePath`, `ref?` (default: `"main"`) |
 | `gitlab-commit-files` | Commit multi-file changes to a branch atomically | `projectPath`, `branch`, `commitMessage`, `actions: [{ action, filePath, content }]` |
 

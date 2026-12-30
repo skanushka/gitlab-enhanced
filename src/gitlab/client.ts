@@ -2,12 +2,16 @@ import { fetch as undiciFetch } from 'undici';
 import { Config } from '../config.js';
 import { logger } from '../logger.js';
 import {
+  AddProjectMemberInput,
+  CreateApprovalRuleInput,
   CreateBranchInput,
   CreateCommitInput,
   CreateDraftNoteInput,
   CreateMergeRequestInput,
   CreatePipelineInput,
+  CreateProjectInput,
   CreateTaskInput,
+  GitLabApprovalRule,
   GitLabBranch,
   GitLabCommitAction,
   GitLabContainerRepository,
@@ -22,11 +26,16 @@ import {
   GitLabNote,
   GitLabPipeline,
   GitLabProject,
+  GitLabProjectMember,
+  GitLabProtectedBranch,
   GitLabTimeStats,
   GitLabVulnerability,
   GitLabVulnerabilityFinding,
   MergeMergeRequestInput,
+  ProtectBranchInput,
+  UpdateApprovalRuleInput,
   UpdateMergeRequestInput,
+  UpdateProjectInput,
   UpdateTaskInput,
 } from './types.js';
 
@@ -820,5 +829,170 @@ export class GitLabClient {
     return this.request<GitLabBranch>(
       `/projects/${projectId}/repository/branches/${encodeURIComponent(branch)}`
     );
+  }
+
+  private buildProjectPayload(
+    input: Partial<CreateProjectInput>
+  ): Record<string, unknown> {
+    const payload: Record<string, unknown> = {};
+    if (input.name !== undefined) payload.name = input.name;
+    if (input.path !== undefined) payload.path = input.path;
+    if (input.namespaceId !== undefined) payload.namespace_id = input.namespaceId;
+    if (input.description !== undefined) payload.description = input.description;
+    if (input.visibility !== undefined) payload.visibility = input.visibility;
+    if (input.defaultBranch !== undefined) payload.default_branch = input.defaultBranch;
+    if (input.initializeWithReadme !== undefined) {
+      payload.initialize_with_readme = input.initializeWithReadme;
+    }
+    if (input.mergeMethod !== undefined) payload.merge_method = input.mergeMethod;
+    if (input.squashOption !== undefined) payload.squash_option = input.squashOption;
+    if (input.removeSourceBranchAfterMerge !== undefined) {
+      payload.remove_source_branch_after_merge = input.removeSourceBranchAfterMerge;
+    }
+    if (input.onlyAllowMergeIfPipelineSucceeds !== undefined) {
+      payload.only_allow_merge_if_pipeline_succeeds = input.onlyAllowMergeIfPipelineSucceeds;
+    }
+    if (input.onlyAllowMergeIfAllDiscussionsAreResolved !== undefined) {
+      payload.only_allow_merge_if_all_discussions_are_resolved =
+        input.onlyAllowMergeIfAllDiscussionsAreResolved;
+    }
+    if (input.topics !== undefined) payload.topics = input.topics;
+    return payload;
+  }
+
+  async createProject(input: CreateProjectInput): Promise<GitLabProject> {
+    this.checkReadOnly('createProject');
+    const body = this.buildProjectPayload(input);
+    return this.request<GitLabProject>('/projects', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  async updateProject(input: UpdateProjectInput): Promise<GitLabProject> {
+    this.checkReadOnly('updateProject');
+    const projectId = this.encodePath(input.projectPath);
+    const body = this.buildProjectPayload(input);
+    return this.request<GitLabProject>(`/projects/${projectId}`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    });
+  }
+
+  async listProtectedBranches(projectPath: string): Promise<GitLabProtectedBranch[]> {
+    const projectId = this.encodePath(projectPath);
+    return this.request<GitLabProtectedBranch[]>(`/projects/${projectId}/protected_branches`);
+  }
+
+  async protectBranch(input: ProtectBranchInput): Promise<GitLabProtectedBranch> {
+    this.checkReadOnly('protectBranch');
+    const projectId = this.encodePath(input.projectPath);
+    const body: Record<string, unknown> = { name: input.name };
+    if (input.pushAccessLevel !== undefined) body.push_access_level = input.pushAccessLevel;
+    if (input.mergeAccessLevel !== undefined) body.merge_access_level = input.mergeAccessLevel;
+    if (input.unprotectAccessLevel !== undefined) {
+      body.unprotect_access_level = input.unprotectAccessLevel;
+    }
+    if (input.allowForcePush !== undefined) body.allow_force_push = input.allowForcePush;
+    if (input.codeOwnerApprovalRequired !== undefined) {
+      body.code_owner_approval_required = input.codeOwnerApprovalRequired;
+    }
+
+    return this.request<GitLabProtectedBranch>(`/projects/${projectId}/protected_branches`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  async unprotectBranch(projectPath: string, branch: string): Promise<void> {
+    this.checkReadOnly('unprotectBranch');
+    const projectId = this.encodePath(projectPath);
+    await this.request(
+      `/projects/${projectId}/protected_branches/${encodeURIComponent(branch)}`,
+      { method: 'DELETE' }
+    );
+  }
+
+  private buildApprovalRulePayload(
+    input: Omit<CreateApprovalRuleInput, 'projectPath'>
+  ): Record<string, unknown> {
+    const body: Record<string, unknown> = {
+      name: input.name,
+      approvals_required: input.approvalsRequired,
+    };
+    if (input.userIds !== undefined) body.user_ids = input.userIds;
+    if (input.groupIds !== undefined) body.group_ids = input.groupIds;
+    if (input.protectedBranchIds !== undefined) {
+      body.protected_branch_ids = input.protectedBranchIds;
+    }
+    if (input.appliesToAllProtectedBranches !== undefined) {
+      body.applies_to_all_protected_branches = input.appliesToAllProtectedBranches;
+    }
+    return body;
+  }
+
+  async listApprovalRules(projectPath: string): Promise<GitLabApprovalRule[]> {
+    const projectId = this.encodePath(projectPath);
+    return this.request<GitLabApprovalRule[]>(`/projects/${projectId}/approval_rules`);
+  }
+
+  async createApprovalRule(input: CreateApprovalRuleInput): Promise<GitLabApprovalRule> {
+    this.checkReadOnly('createApprovalRule');
+    const projectId = this.encodePath(input.projectPath);
+    const body = this.buildApprovalRulePayload(input);
+    return this.request<GitLabApprovalRule>(`/projects/${projectId}/approval_rules`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  async updateApprovalRule(input: UpdateApprovalRuleInput): Promise<GitLabApprovalRule> {
+    this.checkReadOnly('updateApprovalRule');
+    const projectId = this.encodePath(input.projectPath);
+    const body = this.buildApprovalRulePayload(input);
+    return this.request<GitLabApprovalRule>(
+      `/projects/${projectId}/approval_rules/${input.approvalRuleId}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(body),
+      }
+    );
+  }
+
+  async deleteApprovalRule(projectPath: string, approvalRuleId: number): Promise<void> {
+    this.checkReadOnly('deleteApprovalRule');
+    const projectId = this.encodePath(projectPath);
+    await this.request(`/projects/${projectId}/approval_rules/${approvalRuleId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async listProjectMembers(
+    projectPath: string,
+    options: { query?: string; includeInherited?: boolean } = {}
+  ): Promise<GitLabProjectMember[]> {
+    const projectId = this.encodePath(projectPath);
+    const includeInherited = options.includeInherited ?? true;
+    const path = includeInherited
+      ? `/projects/${projectId}/members/all`
+      : `/projects/${projectId}/members`;
+    return this.request<GitLabProjectMember[]>(path, {
+      params: options.query ? { query: options.query } : undefined,
+    });
+  }
+
+  async addProjectMember(input: AddProjectMemberInput): Promise<GitLabProjectMember> {
+    this.checkReadOnly('addProjectMember');
+    const projectId = this.encodePath(input.projectPath);
+    const body: Record<string, unknown> = {
+      user_id: input.userId,
+      access_level: input.accessLevel,
+    };
+    if (input.expiresAt !== undefined) body.expires_at = input.expiresAt;
+
+    return this.request<GitLabProjectMember>(`/projects/${projectId}/members`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
   }
 }

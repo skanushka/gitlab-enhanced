@@ -468,3 +468,108 @@ export interface CreateBranchInput {
   ref: string;
 }
 
+export type ProjectVisibility = 'private' | 'internal' | 'public';
+export type ProjectMergeMethod = 'merge' | 'rebase_merge' | 'ff';
+export type ProjectSquashOption = 'never' | 'always' | 'default_on' | 'default_off';
+
+export interface CreateProjectInput {
+  name: string;
+  path?: string;
+  namespaceId?: number;
+  description?: string;
+  visibility?: ProjectVisibility;
+  defaultBranch?: string;
+  initializeWithReadme?: boolean;
+  mergeMethod?: ProjectMergeMethod;
+  squashOption?: ProjectSquashOption;
+  removeSourceBranchAfterMerge?: boolean;
+  onlyAllowMergeIfPipelineSucceeds?: boolean;
+  onlyAllowMergeIfAllDiscussionsAreResolved?: boolean;
+  topics?: string[];
+}
+
+export interface UpdateProjectInput {
+  projectPath: string;
+  name?: string;
+  description?: string;
+  defaultBranch?: string;
+  visibility?: ProjectVisibility;
+  mergeMethod?: ProjectMergeMethod;
+  squashOption?: ProjectSquashOption;
+  removeSourceBranchAfterMerge?: boolean;
+  onlyAllowMergeIfPipelineSucceeds?: boolean;
+  onlyAllowMergeIfAllDiscussionsAreResolved?: boolean;
+  topics?: string[];
+}
+
+export interface GitLabAccessLevelEntry {
+  access_level: number;
+  access_level_description: string;
+  user_id?: number | null;
+  group_id?: number | null;
+}
+
+export interface GitLabProtectedBranch {
+  id: number;
+  name: string;
+  push_access_levels: GitLabAccessLevelEntry[];
+  merge_access_levels: GitLabAccessLevelEntry[];
+  unprotect_access_levels?: GitLabAccessLevelEntry[];
+  allow_force_push: boolean;
+  code_owner_approval_required?: boolean;
+}
+
+export interface ProtectBranchInput {
+  projectPath: string;
+  name: string;
+  pushAccessLevel?: number;
+  mergeAccessLevel?: number;
+  unprotectAccessLevel?: number;
+  allowForcePush?: boolean;
+  codeOwnerApprovalRequired?: boolean;
+}
+
+export interface GitLabApprovalRule {
+  id: number;
+  name: string;
+  rule_type: string;
+  approvals_required: number;
+  users: GitLabUser[];
+  groups: Array<{ id: number; name: string; full_path: string }>;
+  protected_branches: Array<{ id: number; name: string }>;
+  applies_to_all_protected_branches?: boolean;
+}
+
+export interface CreateApprovalRuleInput {
+  projectPath: string;
+  name: string;
+  approvalsRequired: number;
+  userIds?: number[];
+  groupIds?: number[];
+  protectedBranchIds?: number[];
+  appliesToAllProtectedBranches?: boolean;
+}
+
+export interface UpdateApprovalRuleInput {
+  projectPath: string;
+  approvalRuleId: number;
+  name: string;
+  approvalsRequired: number;
+  userIds?: number[];
+  groupIds?: number[];
+  protectedBranchIds?: number[];
+  appliesToAllProtectedBranches?: boolean;
+}
+
+export interface GitLabProjectMember extends GitLabUser {
+  access_level: number;
+  expires_at?: string | null;
+}
+
+export interface AddProjectMemberInput {
+  projectPath: string;
+  userId: number;
+  accessLevel: number;
+  expiresAt?: string;
+}
+
